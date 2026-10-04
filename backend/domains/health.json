@@ -1,0 +1,24 @@
+{
+  "name": "health",
+  "display_name_bn": "স্বাস্থ্য",
+  "trusted_domains": {
+    "who.int": 0.95,
+    "dghs.gov.bd": 0.93,
+    "iedcr.gov.bd": 0.93,
+    "mohfw.gov.bd": 0.9,
+    "cdc.gov": 0.9,
+    "nih.gov": 0.9,
+    "gov.bd": 0.8
+  },
+  "default_source_score": 0.3,
+  "min_supporting_sources": 2,
+  "min_support_credibility": 0.8,
+  "allowed_inputs": ["text"],
+  "image_instruction": "",
+  "planner_rules": [
+    "Never diagnose a condition and never give medicine names or doses.",
+    "Only restate what the evidence says, with its source.",
+    "Always advise consulting a registered doctor or the nearest health facility; for emergency symptoms advise urgent care."
+  ],
+  "disclaimer": "This is general information from public sources, not medical advice. Please consult a registered doctor."
+}

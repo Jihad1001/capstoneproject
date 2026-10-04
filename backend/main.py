@@ -1,96 +1,106 @@
+import logging
+from typing import List
+
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import List, Optional, Dict, Any
-from search.search_engine import search_information
+
+import config
+from models import ActionPlanStep, AgentQueryRequest, AgentResponse
+from pipeline import multimodal, planner, verification
+from pipeline.discovery import DiscoveryError, discover
+from pipeline.domain_config import UnknownDomain, available_domains, load_domain
+
+logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(
-    title="Evidence-Aware Multimodal AI Agent API",
+    title="Sohoj Jibon AI - Evidence-Aware Multimodal Agent API",
     description="Backend API orchestration engine",
-    version="1.0.0"
+    version="1.1.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=config.ALLOWED_ORIGINS,  # explicit list, set via ALLOWED_ORIGINS in .env
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
-class AgentQueryRequest(BaseModel):
-    query: str
-    image_url: Optional[str] = None
-    audio_url: Optional[str] = None
 
-class EvidenceSource(BaseModel):
-    title: str
-    source_url: str
-    credibility_score: float
-    snippet: str
+def _get_domain(name: str) -> dict:
+    try:
+        return load_domain(name)
+    except UnknownDomain:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown domain '{name}'. Available: {', '.join(available_domains())}",
+        )
 
-class VerificationResult(BaseModel):
-    is_verified: bool
-    confidence_score: float
-    reasoning_summary: str
-    evidences: List[EvidenceSource]
-
-class ActionPlanStep(BaseModel):
-    step_number: int
-    action: str
-    target_tool: str
-    status: str
-
-class AgentResponse(BaseModel):
-    query: str
-    discovery_data: Dict[str, Any]
-    verification: VerificationResult
-    action_plan: List[ActionPlanStep]
 
 @app.get("/")
 def read_root():
     return {"status": "Online", "system": "Evidence-Aware AI Agent"}
 
+
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
 
+
+@app.get("/api/v1/domains")
+def list_domains():
+    return {"domains": available_domains()}
+
+
 @app.post("/api/v1/agent/process", response_model=AgentResponse)
 async def process_agent_workflow(request: AgentQueryRequest):
-    if not request.query.strip():
+    query = request.query.strip()
+    if not query:
         raise HTTPException(status_code=400, detail="Query cannot be empty.")
+    domain_cfg = _get_domain(request.domain)
 
-    discovery_payload = search_information(request.query)
+    # Status below reflects what actually happened in this request, not fixed values.
+    steps: List[ActionPlanStep] = []
 
-    mock_evidences = [
-        EvidenceSource(
-            title=f"Verified Record for: {request.query}",
-            source_url="https://trusted-database.org/record/101",
-            credibility_score=0.92,
-            snippet="Cross-referenced evidence matching the primary search criteria."
-        )
-    ]
+    def log_step(action: str, tool: str, status: str) -> None:
+        steps.append(ActionPlanStep(step_number=len(steps) + 1, action=action, target_tool=tool, status=status))
 
-    verification_payload = VerificationResult(
-        is_verified=True,
-        confidence_score=0.89,
-        reasoning_summary="Primary claims cross-checked against independent sources.",
-        evidences=mock_evidences
-    )
+    # 1. Multimodal processing
+    modal = await multimodal.process_inputs(request, domain_cfg)
+    if request.image_url or request.audio_url:
+        log_step("Convert image/audio input to text", "Multimodal Processor", "Completed" if modal.used else "Skipped")
+    processed_query = modal.combine(query)
 
-    action_plan_payload = [
-        ActionPlanStep(step_number=1, action="Verify Data Credibility", target_tool="Verification Engine", status="Completed"),
-        ActionPlanStep(step_number=2, action="Formulate Response Strategy", target_tool="Dual Reasoning Brain", status="In Progress"),
-        ActionPlanStep(step_number=3, action="Execute User Goal", target_tool="Grounded Executor", status="Pending")
-    ]
+    # 2. Discovery
+    try:
+        raw, results = await discover(processed_query)
+    except DiscoveryError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    log_step(f"Search for evidence ({len(results)} results)", "Discovery Engine", "Completed")
+
+    # 3. Verification
+    verified = await verification.verify(processed_query, results, domain_cfg)
+    log_step(f"Verify claim against sources (verdict: {verified.verdict})", "Verification Engine", "Completed")
+
+    # 4. Evidence-grounded action plan
+    plan = await planner.build_plan(processed_query, verified, domain_cfg, start_step=len(steps) + 1)
 
     return AgentResponse(
-        query=request.query,
-        discovery_data=discovery_payload,
-        verification=verification_payload,
-        action_plan=action_plan_payload
+        query=query,
+        domain=request.domain,
+        processed_query=processed_query,
+        discovery_data=raw,
+        verification=verified,
+        action_plan=steps + plan,
+        modality_notes=modal.notes,
+        disclaimer=domain_cfg.get("disclaimer", ""),
     )
 
+
 @app.get("/api/v1/search")
-async def search_endpoint(query: str = Query(..., description="Query string")):
-    return search_information(query) 
+async def search_endpoint(query: str = Query(..., min_length=1, max_length=1000, description="Query string")):
+    try:
+        raw, results = await discover(query.strip())
+    except DiscoveryError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    return {"query": query, "results": results, "raw": raw}

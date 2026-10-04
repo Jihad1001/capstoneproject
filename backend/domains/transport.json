@@ -1,0 +1,22 @@
+{
+  "name": "transport",
+  "display_name_bn": "পরিবহন",
+  "trusted_domains": {
+    "brta.gov.bd": 0.95,
+    "railway.gov.bd": 0.93,
+    "biwta.gov.bd": 0.93,
+    "caab.gov.bd": 0.93,
+    "dtca.gov.bd": 0.9,
+    "gov.bd": 0.8
+  },
+  "default_source_score": 0.4,
+  "min_supporting_sources": 2,
+  "min_support_credibility": 0.7,
+  "allowed_inputs": ["text"],
+  "image_instruction": "",
+  "planner_rules": [
+    "Recommend only actions supported by the provided evidence.",
+    "Fares, routes and schedules change often: mention the date or source of the information and advise checking the operator before travelling."
+  ],
+  "disclaimer": "Fares and schedules change often. Please confirm with the operator before travelling."
+}

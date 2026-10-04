@@ -1,0 +1,24 @@
+{
+  "name": "agriculture",
+  "display_name_bn": "কৃষি",
+  "trusted_domains": {
+    "dam.gov.bd": 0.95,
+    "dae.gov.bd": 0.93,
+    "bari.gov.bd": 0.93,
+    "brri.gov.bd": 0.93,
+    "bbs.gov.bd": 0.9,
+    "fao.org": 0.9,
+    "gov.bd": 0.8
+  },
+  "default_source_score": 0.4,
+  "min_supporting_sources": 2,
+  "min_support_credibility": 0.7,
+  "allowed_inputs": ["text", "image", "audio"],
+  "image_instruction": "This is a photo a farmer uploaded. Identify the crop and any visible disease, pest or deficiency symptoms. Reply with one or two plain sentences describing only what is visible, and say 'uncertain' if you cannot tell. Do not give treatment advice.",
+  "planner_rules": [
+    "Recommend only actions supported by the provided evidence.",
+    "For price questions, state the price range from the evidence and its source; do not invent numbers.",
+    "Suggest confirming with the local Upazila agriculture office (DAE) before spending money on treatments."
+  ],
+  "disclaimer": "This is decision support based on public sources, not a substitute for advice from a local agriculture officer."
+}
