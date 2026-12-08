@@ -6,8 +6,8 @@ from typing import Any, Dict, List, Tuple
 
 from starlette.concurrency import run_in_threadpool
 
-import config
-from search.search_engine import search_information
+from .. import config
+from ..search.search_engine import search_information
 
 log = logging.getLogger(__name__)
 

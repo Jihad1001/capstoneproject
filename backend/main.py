@@ -4,11 +4,23 @@ from typing import List
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-import config
-from models import ActionPlanStep, AgentQueryRequest, AgentResponse
-from pipeline import multimodal, planner, verification
-from pipeline.discovery import DiscoveryError, discover
-from pipeline.domain_config import UnknownDomain, available_domains, load_domain
+from . import config
+
+from .models import (
+    ActionPlanStep,
+    AgentQueryRequest,
+    AgentResponse,
+)
+
+from .pipeline import multimodal, planner, verification
+
+from .pipeline.discovery import DiscoveryError, discover
+
+from .pipeline.domain_config import (
+    UnknownDomain,
+    available_domains,
+    load_domain,
+)
 
 logging.basicConfig(level=logging.INFO)
 

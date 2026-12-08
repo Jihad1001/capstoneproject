@@ -6,7 +6,7 @@ import json
 from functools import lru_cache
 from typing import Any, Dict, List
 
-import config
+from .. import config
 
 
 class UnknownDomain(Exception):

@@ -10,7 +10,7 @@ import logging
 import re
 from typing import Any, Dict, List, Optional
 
-import config
+from .. import config 
 
 try:
     from anthropic import AsyncAnthropic

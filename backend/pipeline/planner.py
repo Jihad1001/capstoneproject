@@ -4,8 +4,8 @@ The step status is decided by code from the verdict, never by the LLM or hardcod
 """
 from typing import Any, Dict, List
 
-from models import ActionPlanStep, VerificationResult
-from pipeline import llm
+from ..models import ActionPlanStep, VerificationResult
+from . import llm
 
 
 def _language(text: str) -> str:

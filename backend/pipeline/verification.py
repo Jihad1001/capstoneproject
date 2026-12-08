@@ -9,8 +9,8 @@ Without the claim check, the system never says 'verified'.
 from typing import Any, Dict, List
 from urllib.parse import urlparse
 
-from models import EvidenceSource, VerificationResult
-from pipeline import llm
+from ..models import EvidenceSource, VerificationResult
+from . import llm
 
 
 def _host(url: str) -> str:
