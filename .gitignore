@@ -2,4 +2,8 @@ backend/.env
 backend/venv/
 __pycache__/
 node_modules/
-frontend/dist/
+frontend/dist/node_modules/
+dist/
+__pycache__/
+*.pyc
+.env
